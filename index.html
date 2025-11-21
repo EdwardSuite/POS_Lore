@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> TOUS_V |  Punto de Venta</title>
+    <link rel="stylesheet" href="css/style.css">
+    
+    <!-- Librerías para PDF y Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        /* Paleta Old Money - Colores sobrios y elegantes */
+        :root {
+            --dark-navy: #121d27;
+            --deep-navy: #0d1b2a;
+            --charcoal: #10141a;
+            --slate: #4a5568;
+            --warm-gray: #718096;
+            --parchment: #f7f5f0;
+            --cream: #fefcf8;
+            --gold: #f1e6ca;
+            --bronze: #d6cfbe;
+            --forest: #2d5016;
+            --burgundy: #722f37;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background: linear-gradient(135deg, var(--parchment) 0%, #e8e6e1 100%);
+            min-height: 100vh;
+            color: var(--dark-navy);
+            line-height: 1.6;
+        }
+
+        /* Header elegante */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--dark-navy);
+            color: var(--parchment);
+            padding: 1.2rem 3rem;
+            border-bottom: 3px solid var(--gold);
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+        }
+
+        .header-left h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 400;
+            letter-spacing: 1px;
+            color: var(--parchment);
+        }
+
+        .header-left h1::before {
+            content: "💎";
+            margin-right: 0.5rem;
+            font-size: 1.5rem;
+        }
+
+        .user-welcome {
+            font-size: 0.9rem;
+            color: var(--warm-gray);
+            font-style: italic;
+            margin-top: 0.3rem;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .user-role {
+            background: var(--gold);
+            color: var(--dark-navy);
+            padding: 0.4rem 1.2rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            border: 1px solid var(--bronze);
+        }
+
+        .btn-logout {
+            background: transparent;
+            color: var(--parchment);
+            border: 1px solid var(--warm-gray);
+            padding: 0.6rem 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .btn-logout:hover {
+            background: var(--burgundy);
+            border-color: var(--burgundy);
+        }
+
+        /* Navegación clásica */
+        .app-nav {
+            display: flex;
+            background: var(--charcoal);
+            border-bottom: 1px solid var(--slate);
+            padding: 0 3rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-btn {
+            padding: 1.3rem 2.5rem;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            color: var(--parchment);
+            font-family: inherit;
+            letter-spacing: 0.5px;
+            position: relative;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--gold);
+        }
+
+        .nav-btn.active {
+            border-bottom-color: var(--gold);
+            color: var(--gold);
+            background: rgba(255,255,255,0.02);
+            font-weight: 600;
+        }
+
+        .nav-btn::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 50%;
+            width: 0;
+            height: 1px;
+            background: var(--gold);
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+        }
+
+        .nav-btn:hover::after {
+            width: 80%;
+        }
+
+        /* Contenido de pestañas */
+        .tab-content {
+            flex: 1;
+            padding: 0;
+        }
+
+        .tab-pane {
+            display: none;
+            padding: 2.5rem 3rem;
+            background: transparent;
+        }
+
+        .tab-pane.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ========== ESTILOS PARA PESTAÑA POS ========== */
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2.5rem;
+            height: calc(100vh - 180px);
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .products-section {
+            background: var(--cream);
+            border: 1px solid #e0dcd4;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            overflow-y: auto;
+        }
+
+        .products-section h2 {
+            color: var(--dark-navy);
+            margin-bottom: 1.8rem;
+            font-size: 1.5rem;
+            font-weight: 400;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .product-card {
+            background: white;
+            border: 1px solid #e8e6e1;
+            border-radius: 6px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .product-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--gold);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .product-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .product-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+            border-color: var(--gold);
+        }
+
+        .product-card h3 {
+            color: var(--dark-navy);
+            margin-bottom: 0.8rem;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .product-card .price {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: var(--forest);
+            margin-bottom: 0.5rem;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .product-card .category {
+            font-size: 0.85rem;
+            color: var(--slate);
+            margin-bottom: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-style: italic;
+        }
+
+        .product-card small {
+            color: var(--warm-gray);
+            font-size: 0.8rem;
+        }
+
+        /* Sección del carrito */
+        .cart-section {
+            background: var(--cream);
+            border: 1px solid #e0dcd4;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.2rem;
+            border-bottom: 2px solid #e8e6e1;
+        }
+
+        .cart-header h2 {
+            color: var(--dark-navy);
+            font-size: 1.4rem;
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .cart-items {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 1.5rem;
+            max-height: 400px;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.3s ease;
+        }
+
+        .cart-item:hover {
+            background: #f8f7f4;
+            border-radius: 4px;
+            padding: 1rem;
+        }
+
+        .cart-total {
+            background: var(--dark-navy);
+            color: var(--parchment);
+            padding: 1.8rem;
+            border-radius: 6px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 1px solid var(--slate);
+        }
+
+        .cart-total h3 {
+            margin-bottom: 0.8rem;
+            font-size: 1.2rem;
+            font-weight: 400;
+            color: var(--gold);
+        }
+
+        .cart-total h4 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .btn-primary {
+            background: var(--forest);
+            color: white;
+            border: 1px solid var(--forest);
+            padding: 1rem 2rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            width: 100%;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary:hover {
+            background: #3a6b1d;
+            border-color: #3a6b1d;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(45, 80, 22, 0.3);
+        }
+
+        /* Botones pequeños */
+        .btn-small {
+            padding: 0.6rem 1.2rem;
+            border: 1px solid var(--slate);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            background: white;
+            color: var(--dark-navy);
+        }
+
+        .btn-small:hover {
+            background: var(--dark-navy);
+            color: white;
+            border-color: var(--dark-navy);
+        }
+
+        .btn-danger {
+            background: var(--burgundy);
+            color: white;
+            border-color: var(--burgundy);
+        }
+
+        .btn-danger:hover {
+            background: #8a2b35;
+            border-color: #8a2b35;
+        }
+
+        /* ========== ESTILOS PARA GESTIÓN DE INVENTARIO ========== */
+        .inventory-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            max-width: 1400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .inventory-header h2 {
+            color: var(--dark-navy);
+            font-size: 1.8rem;
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        #addProductBtn {
+            background: var(--gold);
+            color: var(--dark-navy);
+            border: 1px solid var(--bronze);
+            padding: 1rem 2.2rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        #addProductBtn:hover {
+            background: var(--bronze);
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(184, 145, 48, 0.3);
+        }
+
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 1.8rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .inventory-item {
+            background: var(--cream);
+            border: 1px solid #e0dcd4;
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .inventory-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gold);
+        }
+
+        .inventory-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+        }
+
+        .product-info h4 {
+            margin: 0 0 1rem 0;
+            color: var(--dark-navy);
+            font-size: 1.3rem;
+            font-weight: 500;
+        }
+
+        .product-info p {
+            margin: 0.4rem 0;
+            font-size: 0.9rem;
+            color: var(--slate);
+        }
+
+        .product-financial, .stock-info {
+            display: flex;
+            justify-content: space-between;
+            margin: 1.2rem 0;
+            padding: 1.2rem;
+            background: white;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            border: 1px solid #e8e6e1;
+        }
+
+        .cost-price, .profit-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .cost-price span:first-child {
+            color: var(--burgundy);
+            font-weight: 600;
+        }
+
+        .cost-price span:last-child {
+            color: var(--forest);
+            font-weight: 600;
+        }
+
+        .profit-info span {
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        .stock-info {
+            background: #f8f7f4;
+            border: 1px solid #e0dcd4;
+        }
+
+        .stock-info.low-stock {
+            background: #fdf2f2;
+            border: 1px solid #fed7d7;
+            color: var(--burgundy);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+
+        .inventory-actions {
+            display: flex;
+            gap: 0.8rem;
+            margin-top: 1.5rem;
+        }
+
+        .inventory-actions .btn-small {
+            flex: 1;
+            text-align: center;
+        }
+
+        /* ========== ESTILOS PARA OPERACIONES ========== */
+        .operations-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .operations-header h2 {
+            color: var(--dark-navy);
+            margin-bottom: 0.8rem;
+            font-size: 2rem;
+            font-weight: 400;
+        }
+
+        .operations-header p {
+            color: var(--slate);
+            font-size: 1.1rem;
+            font-style: italic;
+        }
+
+        .export-section {
+            background: var(--cream);
+            border: 1px solid #e0dcd4;
+            padding: 2rem;
+            border-radius: 8px;
+            margin-bottom: 2.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .export-section h3 {
+            margin: 0 0 1.5rem 0;
+            color: var(--dark-navy);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-size: 1.4rem;
+            font-weight: 400;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 0.8rem;
+        }
+
+        .export-controls {
+            display: flex;
+            gap: 1.2rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .date-filter {
+            padding: 0.9rem 1.2rem;
+            border: 1px solid #e0dcd4;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            background: white;
+            min-width: 220px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .date-filter:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(184, 145, 48, 0.1);
+        }
+
+        .admin-actions {
+            display: flex;
+            gap: 1.2rem;
+            margin-bottom: 2.5rem;
+            flex-wrap: wrap;
+        }
+
+        .operations-table {
+            background: var(--cream);
+            border: 1px solid #e0dcd4;
+            padding: 2.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .operations-table h3 {
+            margin: 0 0 1.8rem 0;
+            color: var(--dark-navy);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-size: 1.5rem;
+            font-weight: 400;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 0.8rem;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 6px;
+            padding: 1.8rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border: 1px solid #e8e6e1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 1rem 1.2rem;
+            text-align: left;
+            border-bottom: 1px solid #e8e6e1;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: var(--dark-navy);
+            color: var(--parchment);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 0.85rem;
+            border-bottom: 2px solid var(--gold);
+        }
+
+        tr:hover {
+            background: #f8f7f4;
+        }
+
+        /* Estilos para tipos de operación */
+        .operation-type {
+            padding: 0.4rem 1rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            display: inline-block;
+            letter-spacing: 0.5px;
+        }
+
+        .operation-type.venta {
+            background: #f0f9f0;
+            color: var(--forest);
+            border: 1px solid #c6e6c6;
+        }
+
+        .operation-type.compra {
+            background: #f0f8ff;
+            color: var(--dark-navy);
+            border: 1px solid #c6d9f1;
+        }
+
+        .operation-type.gasto {
+            background: #fdf2f2;
+            color: var(--burgundy);
+            border: 1px solid #f5c6cb;
+        }
+
+        /* ========== ESTILOS PARA REPORTES ========== */
+        .reports-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+            max-width: 1400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .report-card {
+            background: var(--cream);
+            border: 1px solid #e0dcd4;
+            padding: 2.5rem 2rem;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .report-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gold);
+        }
+
+        .report-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+        }
+
+        .report-card h3 {
+            margin: 0 0 1.5rem 0;
+            color: var(--slate);
+            font-size: 1rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .report-value {
+            font-size: 2.5rem;
+            font-weight: 600;
+            color: var(--dark-navy);
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .sales-table {
+            background: var(--cream);
+            border: 1px solid #e0dcd4;
+            padding: 2.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .sales-table h3 {
+            margin: 0 0 1.8rem 0;
+            color: var(--dark-navy);
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-weight: 400;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 0.8rem;
+        }
+
+        /* Modal elegante */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(26, 42, 58, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal {
+            background: var(--cream);
+            padding: 3rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            border: 1px solid #e0dcd4;
+        }
+
+        .modal h3 {
+            margin: 0 0 2rem 0;
+            color: var(--dark-navy);
+            font-size: 1.5rem;
+            font-weight: 400;
+            text-align: center;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 1rem;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 1.2rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .form-row input, .form-row select {
+            flex: 1;
+            padding: 1rem;
+            border: 1px solid #e0dcd4;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            background: white;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .form-row input:focus, .form-row select:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(184, 145, 48, 0.1);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1.2rem;
+            justify-content: flex-end;
+            margin-top: 2.5rem;
+        }
+
+        .form-actions button {
+            padding: 1rem 2.2rem;
+            border: 1px solid var(--slate);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-actions button[type="button"] {
+            background: transparent;
+            color: var(--slate);
+        }
+
+        .form-actions button[type="button"]:hover {
+            background: var(--slate);
+            color: white;
+        }
+
+        .form-actions button[type="submit"] {
+            background: var(--forest);
+            color: white;
+            border-color: var(--forest);
+        }
+
+        .form-actions button[type="submit"]:hover {
+            background: #3a6b1d;
+            border-color: #3a6b1d;
+            transform: translateY(-1px);
+        }
+
+        /* Badge para bajo stock */
+        .low-stock-badge {
+            background: var(--burgundy);
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-top: 0.8rem;
+            display: inline-block;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        /* Estados de carga */
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+            position: relative;
+        }
+
+        .loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid var(--gold);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: -10px;
+            margin-top: -10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Diseño responsive */
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1.5fr 1fr;
+            }
+            
+            .inventory-grid {
+                grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .app-header {
+                padding: 1rem 1.5rem;
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+            
+            .header-right {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .app-nav {
+                padding: 0 1rem;
+                overflow-x: auto;
+            }
+            
+            .nav-btn {
+                padding: 1rem 1.5rem;
+                font-size: 0.85rem;
+                white-space: nowrap;
+            }
+            
+            .tab-pane {
+                padding: 1.5rem;
+            }
+            
+            .main-content {
+                grid-template-columns: 1fr;
+                height: auto;
+                gap: 1.5rem;
+            }
+            
+            .products-grid {
+                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            }
+            
+            .inventory-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .reports-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .inventory-header {
+                flex-direction: column;
+                gap: 1.5rem;
+                text-align: center;
+            }
+            
+            .form-row {
+                flex-direction: column;
+                gap: 0.8rem;
+            }
+
+            /* Responsive para operaciones */
+            .export-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .date-filter {
+                min-width: auto;
+            }
+            
+            .admin-actions {
+                flex-direction: column;
+            }
+            
+            .admin-actions button {
+                width: 100%;
+            }
+            
+            .operations-table {
+                padding: 1.5rem;
+            }
+            
+            .table-container {
+                overflow-x: auto;
+            }
+            
+            #operationsTable {
+                min-width: 800px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .products-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .product-card {
+                padding: 1.2rem;
+            }
+            
+            .report-card {
+                padding: 2rem 1.5rem;
+            }
+            
+            .report-value {
+                font-size: 2rem;
+            }
+            
+            .modal {
+                padding: 2rem;
+                margin: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header con información de usuario -->
+    <header class="app-header">
+        <div class="header-left">
+            <h1>Mercury POS</h1>
+            <span class="user-welcome" id="userWelcome">Bienvenido</span>
+        </div>
+        <div class="header-right">
+            <span class="user-role" id="userRole"></span>
+            <button id="logoutBtn" class="btn-logout">Cerrar Sesión</button>
+        </div>
+    </header>
+
+    <!-- Navegación por pestañas -->
+    <nav class="app-nav">
+        <button class="nav-btn active" data-tab="pos">Punto de Venta</button>
+        <button class="nav-btn" data-tab="inventory" id="inventoryTab">Gestión de Inventario</button>
+        <button class="nav-btn" data-tab="operations" id="operationsTab">Operaciones</button>
+        <button class="nav-btn" data-tab="reports" id="reportsTab">Reportes</button>
+    </nav>
+
+    <!-- Contenedor de pestañas -->
+    <div class="tab-content">
+        <!-- Pestaña POS -->
+        <div class="tab-pane active" id="posTab">
+            <div class="main-content">
+                <!-- Sección de Productos -->
+                <section class="products-section">
+                    <h2>Productos Disponibles</h2>
+                    <div class="products-grid" id="productsGrid">
+                        <!-- Los productos se cargarán aquí con JavaScript -->
+                    </div>
+                </section>
+
+                <!-- Sección del Carrito -->
+                <section class="cart-section">
+                    <div class="cart-header">
+                        <h2>Carrito de Compras</h2>
+                        <button id="clearCart" class="btn-small">Limpiar</button>
+                    </div>
+                    <div class="cart-items" id="cartItems">
+                        <p style="text-align: center; color: var(--warm-gray); padding: 3rem; font-style: italic;">
+                            El carrito está vacío
+                        </p>
+                    </div>
+                    <div class="cart-total">
+                        <h3>Total de la Venta</h3>
+                        <h4>$<span id="totalAmount">0.00</span></h4>
+                        <button id="checkoutBtn" class="btn-primary">Procesar Venta</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Pestaña Inventario -->
+        <div class="tab-pane" id="inventoryTabContent">
+            <div class="inventory-header">
+                <h2>Gestión de Inventario</h2>
+                <button class="btn-primary" id="addProductBtn">Agregar Producto</button>
+            </div>
+            
+            <div class="inventory-grid" id="inventoryGrid">
+                <!-- Productos del inventario se cargarán aquí -->
+            </div>
+        </div>
+
+        <!-- Pestaña Operaciones -->
+        <div class="tab-pane" id="operationsTabContent">
+            <div class="operations-header">
+                <h2>Gestión de Operaciones</h2>
+                <p>Registro completo de ventas, compras y gastos operacionales</p>
+            </div>
+
+            <div class="export-section">
+                <h3>Exportar Reportes Contables</h3>
+                <div class="export-controls">
+                    <select id="dateFilter" class="date-filter">
+                        <option value="">Todos los períodos</option>
+                        <option value="2024-01">Enero 2024</option>
+                        <option value="2024-02">Febrero 2024</option>
+                        <option value="2024-03">Marzo 2024</option>
+                        <option value="2024-04">Abril 2024</option>
+                        <option value="2024-05">Mayo 2024</option>
+                        <option value="2024-06">Junio 2024</option>
+                        <option value="2024-07">Julio 2024</option>
+                        <option value="2024-08">Agosto 2024</option>
+                        <option value="2024-09">Septiembre 2024</option>
+                        <option value="2024-10">Octubre 2024</option>
+                        <option value="2024-11">Noviembre 2024</option>
+                        <option value="2024-12">Diciembre 2024</option>
+                    </select>
+                    <button id="exportExcelBtn" class="btn-primary">Exportar a Excel</button>
+                </div>
+            </div>
+
+            <div class="admin-actions">
+                <button id="addExpenseBtn" class="btn-primary" style="background: var(--burgundy); border-color: var(--burgundy);">
+                    Registrar Gasto Operacional
+                </button>
+                <button id="addPurchaseBtn" class="btn-primary" style="background: var(--dark-navy); border-color: var(--dark-navy);">
+                    Registrar Compra de Inventario
+                </button>
+            </div>
+
+            <div class="operations-table">
+                <h3>Historial de Operaciones</h3>
+                <div class="table-container">
+                    <table id="operationsTable">
+                        <thead>
+                            <tr>
+                                <th>ID Operación</th>
+                                <th>Fecha</th>
+                                <th>Tipo</th>
+                                <th>Descripción</th>
+                                <th>Responsable</th>
+                                <th>Monto</th>
+                                <th>Utilidad</th>
+                                <th>Mes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 3rem; color: var(--warm-gray); font-style: italic;">
+                                    No hay operaciones registradas
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña Reportes -->
+        <div class="tab-pane" id="reportsTabContent">
+            <h2>Reportes y Utilidades</h2>
+            
+            <div class="reports-container">
+                <div class="report-card">
+                    <h3>Utilidad Total Acumulada</h3>
+                    <p class="report-value" id="totalProfit">$0.00</p>
+                </div>
+                <div class="report-card">
+                    <h3>Ventas del Período</h3>
+                    <p class="report-value" id="dailySales">$0.00</p>
+                </div>
+                <div class="report-card">
+                    <h3>Gastos Operacionales</h3>
+                    <p class="report-value" id="totalExpenses">$0.00</p>
+                </div>
+                <div class="report-card">
+                    <h3>Resultado Neto</h3>
+                    <p class="report-value" id="netProfit">$0.00</p>
+                </div>
+            </div>
+            
+            <div class="sales-table">
+                <h3>Historial de Ventas Recientes</h3>
+                <table id="salesTable">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Vendedor</th>
+                            <th>Productos</th>
+                            <th>Total Venta</th>
+                            <th>Utilidad</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 3rem; color: var(--warm-gray); font-style: italic;">
+                                No hay ventas registradas
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/auth.js"></script>
+    <script src="js/inventory.js"></script>
+    <script src="js/deepseek-api.js"></script>
+    <script src="js/pos.js"></script>
+    <script src="js/app.js"></script>
+
+    <script> <script>
+    // Sistema de pestañas y sincronización
+    document.addEventListener('DOMContentLoaded', function() {
+        // Inicializar sistema de pestañas
+        setupTabs();
+        
+        // Cargar productos iniciales
+        if (typeof posSystem !== 'undefined') {
+            posSystem.renderProducts();
+        } else {
+            loadProductsFallback();
+        }
+        
+        // Configurar event listeners básicos
+        setupBasicEventListeners();
+        
+        console.log('Sistema POS inicializado correctamente');
+    });
+
+    function setupTabs() {
+        // Navegación por pestañas
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const tab = e.target.dataset.tab;
+                switchTab(tab);
+            });
+        });
+    }
+
+    function switchTab(tabName) {
+        // Actualizar botones activos
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+
+        // Mostrar pestaña activa
+        document.querySelectorAll('.tab-pane').forEach(pane => {
+            pane.classList.toggle('active', pane.id === `${tabName}TabContent`);
+        });
+
+        // Si vamos a la pestaña de POS, asegurarnos de que los productos estén cargados
+        if (tabName === 'pos') {
+            setTimeout(() => {
+                if (typeof posSystem !== 'undefined') {
+                    posSystem.renderProducts();
+                } else {
+                    loadProductsFallback();
+                }
+                updateCartDisplay();
+            }, 100);
+        }
+        
+        // Cargar datos específicos de otras pestañas
+        if (tabName === 'inventory' && typeof posSystem !== 'undefined') {
+            setTimeout(() => posSystem.renderInventory(), 100);
+        } else if (tabName === 'reports' && typeof posSystem !== 'undefined') {
+            setTimeout(() => posSystem.loadReports(), 100);
+        } else if (tabName === 'operations' && typeof posSystem !== 'undefined') {
+            setTimeout(() => posSystem.loadOperations(), 100);
+        }
+    }
+
+    function setupBasicEventListeners() {
+        // Botón de procesar venta
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        if (checkoutBtn) {
+            checkoutBtn.addEventListener('click', () => {
+                if (typeof posSystem !== 'undefined') {
+                    posSystem.processSale();
+                } else {
+                    processSaleFallback();
+                }
+            });
+        }
+
+        // Botón de limpiar carrito
+        const clearCartBtn = document.getElementById('clearCart');
+        if (clearCartBtn) {
+            clearCartBtn.addEventListener('click', () => {
+                if (typeof posSystem !== 'undefined') {
+                    posSystem.clearCart();
+                } else {
+                    clearCartFallback();
+                }
+            });
+        }
+
+        // Botón de logout
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', () => {
+                if (typeof authSystem !== 'undefined') {
+                    authSystem.logout();
+                } else {
+                    window.location.href = 'login.html';
+                }
+            });
+        }
+
+        // Botones de administración (solo si el usuario tiene permisos)
+        setupAdminButtons();
+    }
+
+    function setupAdminButtons() {
+        // Botón de agregar producto
+        const addProductBtn = document.getElementById('addProductBtn');
+        if (addProductBtn) {
+            addProductBtn.addEventListener('click', () => {
+                if (typeof posSystem !== 'undefined' && posSystem.hasPermission('inventario')) {
+                    posSystem.showAddProductForm();
+                }
+            });
+        }
+
+        // Botón de registrar gasto
+        const addExpenseBtn = document.getElementById('addExpenseBtn');
+        if (addExpenseBtn) {
+            addExpenseBtn.addEventListener('click', () => {
+                if (typeof posSystem !== 'undefined' && posSystem.hasPermission('inventario')) {
+                    posSystem.showAddExpenseForm();
+                }
+            });
+        }
+
+        // Botón de registrar compra
+        const addPurchaseBtn = document.getElementById('addPurchaseBtn');
+        if (addPurchaseBtn) {
+            addPurchaseBtn.addEventListener('click', () => {
+                if (typeof posSystem !== 'undefined' && posSystem.hasPermission('inventario')) {
+                    posSystem.showAddPurchaseForm();
+                }
+            });
+        }
+
+        // Botón de exportar a Excel
+        const exportExcelBtn = document.getElementById('exportExcelBtn');
+        if (exportExcelBtn) {
+            exportExcelBtn.addEventListener('click', () => {
+                if (typeof posSystem !== 'undefined' && posSystem.hasPermission('inventario')) {
+                    posSystem.exportToExcel();
+                }
+            });
+        }
+    }
+
+    // ========== FUNCIONES DE FALLBACK (por si el sistema principal no carga) ==========
+    
+    let cart = [];
+    let total = 0;
+
+    function loadProductsFallback() {
+        const productsGrid = document.getElementById('productsGrid');
+        if (!productsGrid) return;
+
+        // Usar datos de ejemplo si el sistema principal no está disponible
+        const products = [
+            { id: 1, name: "Laptop Gaming", price: 999.99, stock: 10, category: "Tecnología", sku: "TECH-LAP-001" },
+            { id: 2, name: "Mouse Inalámbrico", price: 29.99, stock: 25, category: "Accesorios", sku: "ACC-MOU-001" },
+            { id: 3, name: "Teclado Mecánico", price: 79.99, stock: 15, category: "Accesorios", sku: "ACC-TEC-001" },
+            { id: 4, name: "Monitor 24\"", price: 199.99, stock: 8, category: "Tecnología", sku: "TECH-MON-001" },
+            { id: 5, name: "Auriculares Bluetooth", price: 59.99, stock: 20, category: "Audio", sku: "AUD-AUR-001" },
+            { id: 6, name: "Tablet 10 pulgadas", price: 299.99, stock: 12, category: "Tecnología", sku: "TECH-TAB-001" }
+        ];
+
+        productsGrid.innerHTML = products.map(product => `
+            <div class="product-card" onclick="addToCartFallback(${product.id})">
+                <h3>${product.name}</h3>
+                <p class="price">$${product.price.toFixed(2)}</p>
+                <p class="category">${product.category}</p>
+                <small>Stock: ${product.stock} | SKU: ${product.sku}</small>
+                ${product.stock <= 3 ? '<div class="low-stock-badge">Stock Bajo</div>' : ''}
+            </div>
+        `).join('');
+    }
+
+    function addToCartFallback(productId) {
+        // Buscar el producto en los datos de ejemplo
+        const products = [
+            { id: 1, name: "Laptop Gaming", price: 999.99, stock: 10 },
+            { id: 2, name: "Mouse Inalámbrico", price: 29.99, stock: 25 },
+            { id: 3, name: "Teclado Mecánico", price: 79.99, stock: 15 },
+            { id: 4, name: "Monitor 24\"", price: 199.99, stock: 8 },
+            { id: 5, name: "Auriculares Bluetooth", price: 59.99, stock: 20 },
+            { id: 6, name: "Tablet 10 pulgadas", price: 299.99, stock: 12 }
+        ];
+
+        const product = products.find(p => p.id === productId);
+        
+        if (product && product.stock > 0) {
+            const cartItem = cart.find(item => item.id === productId);
+            
+            if (cartItem) {
+                cartItem.quantity++;
+            } else {
+                cart.push({
+                    ...product,
+                    quantity: 1
+                });
+            }
+            
+            product.stock--;
+            updateCartDisplay();
+            
+            // Mostrar mensaje de éxito
+            showMessageFallback(`✅ ${product.name} agregado al carrito`, 'success');
+        } else {
+            showMessageFallback('❌ Producto agotado', 'error');
+        }
+    }
+
+    function updateCartDisplay() {
+        const cartItems = document.getElementById('cartItems');
+        const totalAmount = document.getElementById('totalAmount');
+        
+        if (!cartItems || !totalAmount) return;
+
+        total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        
+        if (cart.length === 0) {
+            cartItems.innerHTML = '<p style="text-align: center; color: var(--warm-gray); padding: 3rem; font-style: italic;">El carrito está vacío</p>';
+        } else {
+            cartItems.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div>
+                        <strong>${item.name}</strong>
+                        <br>
+                        <small style="color: var(--slate);">$${item.price.toFixed(2)} c/u</small>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                            <button onclick="decreaseQuantityFallback(${item.id})" class="btn-small" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">-</button>
+                            <span style="min-width: 30px; text-align: center; font-weight: 600;">${item.quantity}</span>
+                            <button onclick="increaseQuantityFallback(${item.id})" class="btn-small" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">+</button>
+                        </div>
+                        <strong>$${(item.price * item.quantity).toFixed(2)}</strong>
+                        <br>
+                        <button onclick="removeFromCartFallback(${item.id})" class="btn-small btn-danger" style="margin-top: 0.3rem; padding: 0.2rem 0.5rem; font-size: 0.7rem;">
+                            Eliminar
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        totalAmount.textContent = total.toFixed(2);
+    }
+
+    function increaseQuantityFallback(productId) {
+        const cartItem = cart.find(item => item.id === productId);
+        if (cartItem) {
+            cartItem.quantity++;
+            updateCartDisplay();
+        }
+    }
+
+    function decreaseQuantityFallback(productId) {
+        const cartItemIndex = cart.findIndex(item => item.id === productId);
+        if (cartItemIndex !== -1) {
+            const cartItem = cart[cartItemIndex];
+            
+            if (cartItem.quantity > 1) {
+                cartItem.quantity--;
+            } else {
+                cart.splice(cartItemIndex, 1);
+            }
+            
+            updateCartDisplay();
+        }
+    }
+
+    function removeFromCartFallback(productId) {
+        const cartItemIndex = cart.findIndex(item => item.id === productId);
+        if (cartItemIndex !== -1) {
+            cart.splice(cartItemIndex, 1);
+            updateCartDisplay();
+        }
+    }
+
+    function processSaleFallback() {
+        if (cart.length === 0) {
+            showMessageFallback('⚠️ El carrito está vacío', 'error');
+            return;
+        }
+        
+        const confirmSale = confirm(`¿Procesar venta por $${total.toFixed(2)}?\n\nTotal de productos: ${cart.reduce((sum, item) => sum + item.quantity, 0)}`);
+        
+        if (confirmSale) {
+            showMessageFallback('✅ Venta procesada exitosamente!', 'success');
+            
+            // Generar recibo simple
+            generateReceiptFallback();
+            
+            // Limpiar carrito
+            cart = [];
+            updateCartDisplay();
+            
+            // Recargar productos
+            loadProductsFallback();
+        }
+    }
+
+    function generateReceiptFallback() {
+        const receipt = `
+        🧾 RECIBO DE VENTA
+        Fecha: ${new Date().toLocaleString()}
+        ================================
+        
+        ${cart.map(item => 
+            `${item.name} - $${item.price.toFixed(2)} x ${item.quantity} = $${(item.price * item.quantity).toFixed(2)}`
+        ).join('\n')}
+        
+        ================================
+        TOTAL: $${total.toFixed(2)}
+        
+        ¡Gracias por su compra!
+        `;
+        
+        console.log('🧾 Recibo generado:\n', receipt);
+    }
+
+    function clearCartFallback() {
+        cart = [];
+        updateCartDisplay();
+        showMessageFallback('🗑️ Carrito limpiado', 'success');
+    }
+
+    function showMessageFallback(message, type) {
+        // Remover mensajes existentes
+        const existingMessages = document.querySelectorAll('.message-popup');
+        existingMessages.forEach(msg => msg.remove());
+
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message-popup ${type}-message`;
+        messageDiv.textContent = message;
+        messageDiv.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 4px;
+            color: white;
+            font-weight: 600;
+            z-index: 10000;
+            animation: slideInRight 0.3s ease;
+            max-width: 300px;
+            font-family: inherit;
+        `;
+
+        if (type === 'success') {
+            messageDiv.style.background = 'var(--forest)';
+            messageDiv.style.border = '1px solid var(--forest)';
+        } else {
+            messageDiv.style.background = 'var(--burgundy)';
+            messageDiv.style.border = '1px solid var(--burgundy)';
+        }
+
+        document.body.appendChild(messageDiv);
+
+        setTimeout(() => {
+            if (messageDiv.parentNode) {
+                messageDiv.style.animation = 'slideOutRight 0.3s ease';
+                setTimeout(() => messageDiv.remove(), 300);
+            }
+        }, 5000);
+    }
+
+    // Hacer funciones disponibles globalmente
+    window.addToCartFallback = addToCartFallback;
+    window.increaseQuantityFallback = increaseQuantityFallback;
+    window.decreaseQuantityFallback = decreaseQuantityFallback;
+    window.removeFromCartFallback = removeFromCartFallback;
+
+    // Agregar estilos para las animaciones de mensajes
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @keyframes slideOutRight {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    `;
+    document.head.appendChild(style);
+</script>
